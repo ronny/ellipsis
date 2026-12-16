@@ -107,3 +107,32 @@ If the key is lost, run `mise run sparkle-keys` for a new one and put the new pu
 - `docs/phase7.md`: what was tried in a Tart guest, and what worked.
 - `docs/testing.md`: the test checklist, VM and manual.
 
+
+## macOS 27.4 beta visibility troubleshooting
+
+On build `26D5036g`, Ellipsis 1.1.2 receives
+`MenuBarClientCore.VisibilityRestrictionError.activation`. In the system log,
+`MenuBarAgent` reports that it rejected `acquireAssertion` because the client
+lacks `com.apple.private.menubar.visibility-restriction`. To check after
+clicking the Ellipsis icon twice:
+
+```sh
+/usr/bin/log show --last 5m --style compact --predicate \
+  'process == "MenuBarAgent" AND eventMessage CONTAINS "visibility-restriction"'
+```
+
+The app switches in System Settings > Menu Bar > Allow in the Menu Bar are
+a possible fallback. Check whether a process can read the switches first:
+
+```sh
+swift build --product Probe
+.build/debug/Probe menu-bar-preferences
+.build/debug/Probe menu-bar-preferences --choose-folder <bundle-id>
+```
+
+The first command that runs Probe returned a permission error on the beta.
+The second opens a folder picker for the Control Center group container and
+can report the current switch state for a requested bundle identifier. A
+successful read leaves a separate question: whether changing and restoring
+a single switch updates a disposable test item's visibility immediately.
+The probe makes no changes to any switch.

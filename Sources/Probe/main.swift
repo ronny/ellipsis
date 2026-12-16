@@ -10,6 +10,7 @@ import Foundation
 //   probe layout                       the menu bar items of every display
 //   probe inspect [BUNDLE_ID]          the Accessibility tree of an app's windows, MenuBarAgent by default
 //   probe menus                        the frames of the open menus
+//   probe menu-bar-preferences [BUNDLE_ID ...] [--choose-folder]
 //   probe screens                      the frame and safe area insets of every screen
 //   probe move X Y
 //   probe click X Y [--option] [--command] [--right]
@@ -141,6 +142,9 @@ do {
         try emit((windows as? [AXUIElement] ?? []).map { node($0, depth: 0) })
     case "menus":
         try emit(MenuBarGeometry.openMenuFrames().map(flipped))
+    case "menu-bar-preferences":
+        try emit(MenuBarPreferences.inspect(bundleIDs: Array(positional.dropFirst()),
+                                            requestAccess: options.contains("--choose-folder")))
     case "screens":
         try emit(NSScreen.screens.map { Screen(frame: flipped($0.frame), safeAreaTop: $0.safeAreaInsets.top) })
     case "move":
@@ -162,7 +166,7 @@ do {
         }
         try post(.leftMouseUp, at: to, flags: flags(options))
     default:
-        fail("usage: probe layout|menus|screens|move X Y|click X Y [--option] [--command] [--right]|drag X1 Y1 X2 Y2 [--command]")
+        fail("usage: probe layout|menus|screens|menu-bar-preferences [BUNDLE_ID ...] [--choose-folder]|move X Y|click X Y [--option] [--command] [--right]|drag X1 Y1 X2 Y2 [--command]")
     }
 } catch {
     fail("\(error)")
