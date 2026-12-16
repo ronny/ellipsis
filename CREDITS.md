@@ -7,7 +7,10 @@ to learn how macOS 27 hides menu bar items.
 
 ## Ships inside the application
 
-Nothing from a third party. The app icon is three circles on a gradient, drawn
+The per-app preference store and document format in
+`Sources/Ellipsis/MenuBar/VisibilityPreferences` are adapted from
+[MenuBarHider](https://github.com/happy666End/MenuBarHider), under the
+[MIT License](LICENSE-MenuBarHider.txt). The app icon is three circles on a gradient, drawn
 by `scripts/make-icon-art.swift`. The menu bar icons are the SF Symbols
 `ellipsis` and `chevron.left`, used under the Apple SDK licence.
 

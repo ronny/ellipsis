@@ -130,9 +130,21 @@ swift build --product Probe
 .build/debug/Probe menu-bar-preferences --choose-folder <bundle-id>
 ```
 
-The first command that runs Probe returned a permission error on the beta.
-The second opens a folder picker for the Control Center group container and
-can report the current switch state for a requested bundle identifier. A
-successful read leaves a separate question: whether changing and restoring
-a single switch updates a disposable test item's visibility immediately.
-The probe makes no changes to any switch.
+The unprompted probe returned a permission error on the beta. The
+`--choose-folder` command opens a picker for the Control Center group container
+and reports the current switch state for requested bundle identifiers. This
+probe is read-only.
+
+On macOS 27.4 and later, Ellipsis uses the per-app switches. The first icon
+click opens the folder picker. Right-click and choose **Menu Bar Settings
+Access…** to renew access. The switches apply to registered apps as a whole.
+Ellipsis records the switches it turns off so it can restore them on reveal,
+normal quit, or a later launch after an interruption. A switch already off
+when Ellipsis starts managing the app is left off.
+
+To test on 27.4, launch an Ellipsis debug bundle and two fixture bundles from
+`/Applications`. Select only one fixture in Hidden apps and choose Menu Bar
+as the placement. Grant folder access, then click Ellipsis to reveal and hide
+the selected fixture. Use the system overflow chevron if the notch leaves
+insufficient space. Check that the other fixture stays available throughout
+and that quitting Ellipsis restores the selected fixture's switch.

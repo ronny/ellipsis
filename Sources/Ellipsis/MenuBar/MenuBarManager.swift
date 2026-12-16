@@ -11,7 +11,7 @@ final class MenuBarManager {
     let sets: HiddenSets
     let state: AppState
 
-    private let restriction: MenuBarRestriction
+    private let restriction: any MenuBarVisibility
     private let rehide: RehideMonitor
     private let updater: Updater
     private let permission: AccessibilityPermission
@@ -55,7 +55,7 @@ final class MenuBarManager {
     }
 
     init(
-        restriction: MenuBarRestriction,
+        restriction: any MenuBarVisibility,
         sets: HiddenSets,
         state: AppState,
         permission: AccessibilityPermission,
@@ -82,7 +82,7 @@ final class MenuBarManager {
 
         applyCurrentState()
         observeChanges()
-        installClockHover()
+        if restriction.requiresClockHover { installClockHover() }
 
         // A newly launched app is not in the allow-list snapshot, so it would hide.
         launchObserver = Task { [weak self] in
@@ -144,11 +144,7 @@ final class MenuBarManager {
         Self.restrictionLog.notice(
             "apply: shown \(self.sets.isHiddenSetShown), always-hidden shown \(self.sets.isAlwaysHiddenSetShown), hiding \(hidden.count) apps, click-through \(self.clickThroughTarget != nil)"
         )
-        if hidden.isEmpty {
-            restriction.release()
-        } else {
-            restriction.apply(hiddenBundleIdentifiers: hidden)
-        }
+        updateVisibility(hiding: hidden)
         icon.button?.image = sets.isHiddenSetShown && location.canHide ? Self.shownImage : Self.hiddenImage
         updateFloatingBar(inBar: inBar)
 
@@ -173,7 +169,7 @@ final class MenuBarManager {
         if let pointerMonitor {
             NSEvent.removeMonitor(pointerMonitor)
         }
-        restriction.release()
+        updateVisibility(hiding: [])
     }
 
     /// Reapplies the restriction whenever a set or a related setting changes,
@@ -308,7 +304,7 @@ final class MenuBarManager {
         clockHoverRestore?.cancel()
         Self.restrictionLog.notice("pointer \(inZone ? "entered" : "left") the clock zone")
         if inZone {
-            restriction.release()
+            updateVisibility(hiding: [])
         } else {
             clockHoverRestore = Task { [weak self] in
                 try? await Task.sleep(for: .milliseconds(500))
@@ -336,8 +332,32 @@ final class MenuBarManager {
             showMenu()
         } else if !location.canHide {
             AppMover.offerMove()
+        } else if let preferences = restriction as? PreferenceMenuBarVisibility, !preferences.hasAccess {
+            allowMenuBarSettings()
         } else {
             toggle(includingAlwaysHidden: flags.contains(.option))
+        }
+    }
+
+    private func updateVisibility(hiding hidden: Set<String>) {
+        do {
+            if hidden.isEmpty {
+                try restriction.release()
+            } else {
+                try restriction.apply(hiddenBundleIdentifiers: hidden)
+            }
+        } catch {
+            Self.restrictionLog.error("Could not update visibility: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    @objc private func allowMenuBarSettings() {
+        guard let preferences = restriction as? PreferenceMenuBarVisibility else { return }
+        do {
+            if try preferences.requestAccess() { applyCurrentState() }
+        } catch {
+            let alert = NSAlert(error: error)
+            alert.runModal()
         }
     }
 
@@ -357,6 +377,13 @@ final class MenuBarManager {
         menu.addItem(alwaysHidden)
 
         menu.addItem(.separator())
+
+        if restriction is PreferenceMenuBarVisibility {
+            let access = NSMenuItem(title: "Menu Bar Settings Access…",
+                                    action: #selector(allowMenuBarSettings), keyEquivalent: "")
+            access.target = self
+            menu.addItem(access)
+        }
 
         let settings = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
         settings.target = self

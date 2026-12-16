@@ -19,9 +19,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let restriction: MenuBarRestriction
+        let restriction: any MenuBarVisibility
         do {
-            restriction = try MenuBarRestriction()
+            if #available(macOS 27.4, *) {
+                restriction = PreferenceMenuBarVisibility()
+            } else {
+                restriction = try MenuBarRestriction()
+            }
         } catch {
             Self.quit(with: error)
             return

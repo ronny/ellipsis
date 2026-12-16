@@ -18,7 +18,9 @@ enum MenuBarRestrictionError: LocalizedError {
 /// One assessment-mode assertion against `MenuBarAgent`, through the private
 /// `MenuBarClientCore` framework. See `docs/spec.md`, "How it hides".
 @MainActor
-final class MenuBarRestriction {
+final class MenuBarRestriction: MenuBarVisibility {
+    let requiresClockHover = true
+
     private static let log = Logger(subsystem: "au.ronny.Ellipsis", category: "restriction")
     private static let frameworkPath =
         "/System/Library/PrivateFrameworks/MenuBarClientCore.framework/MenuBarClientCore"

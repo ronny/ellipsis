@@ -31,6 +31,8 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin" "$app/Contents/MacOS/$name"
 cp "$root/Resources/Info.plist" "$app/Contents/Info.plist"
 cp "$root/Resources/AppIcon.icns" "$app/Contents/Resources/AppIcon.icns"
+cp "$root/LICENSE-MenuBarHider.txt" "$app/Contents/Resources/"
+
 mkdir -p "$app/Contents/Frameworks"
 ditto "$root/.build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework" \
   "$app/Contents/Frameworks/Sparkle.framework"
